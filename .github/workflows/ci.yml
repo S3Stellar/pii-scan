@@ -56,3 +56,28 @@ jobs:
           curl -fsS -H 'Content-Type: application/json' -d '{"text":"card 4111 1111 1111 1111"}' localhost:8080/v1/scan | tee out.json
           grep -q credit_card out.json
           docker rm -f piiscan
+
+  ruby-client:
+    name: Ruby client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/ruby
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          working-directory: clients/ruby
+          bundler-cache: true
+      - name: Unit tests (fake server)
+        run: bundle exec rake test
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Integration tests against the real Go server
+        run: |
+          (cd ../.. && go build -o /tmp/pii-scan ./cmd/pii-scan)
+          /tmp/pii-scan serve -addr 127.0.0.1:8080 &
+          for i in $(seq 1 40); do curl -fsS 127.0.0.1:8080/healthz && break; sleep 0.25; done
+          PII_SCAN_URL=http://127.0.0.1:8080 bundle exec rake test

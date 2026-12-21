@@ -86,6 +86,10 @@ docker run -i pii-scan scan - < file.txt          # CLI
 
 The image uses a multi-stage build onto distroless `static:nonroot`: a static binary, no shell, running as a non-root user.
 
+## Clients
+
+- **Ruby:** [`clients/ruby`](clients/ruby) is a zero-dependency gem (`pii_scan`) with a `pii-scan-rb` CLI, retries with backoff, streaming file uploads, a git pre-commit hook example and a log-scrubbing `Logger` formatter for Rails.
+
 ## Development
 
 ```bash

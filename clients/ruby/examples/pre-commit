@@ -1,0 +1,23 @@
+#!/bin/sh
+# Git pre-commit hook: block commits that add personal data.
+# Install: cp examples/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+# Needs a running server: pii-scan serve  (or docker run -p 8080:8080 pii-scan)
+files=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$files" ] && exit 0
+
+# Scan only what is staged, not the working copy.
+status=0
+for f in $files; do
+  git show ":$f" | pii-scan-rb --fail - > /tmp/pii-scan-hook.$$ 2>/dev/null
+  code=$?
+  if [ "$code" -eq 1 ]; then
+    echo "pii-scan: personal data in $f:"
+    sed "s|^-:|  $f:|" /tmp/pii-scan-hook.$$
+    status=1
+  elif [ "$code" -ne 0 ]; then
+    echo "pii-scan: could not scan $f (is the server running?)" >&2
+  fi
+done
+rm -f /tmp/pii-scan-hook.$$
+[ "$status" -ne 0 ] && echo "Commit blocked. Remove the data or commit with --no-verify if it is test data."
+exit $status
