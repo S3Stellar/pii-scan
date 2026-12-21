@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, test, build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - name: go vet
+        run: go vet ./...
+      - name: Test (race detector on Linux)
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 ./...
+      - name: Test
+        if: runner.os != 'Linux'
+        run: go test -count=1 ./...
+      - name: Fuzz smoke (20s)
+        if: runner.os == 'Linux'
+        run: go test ./internal/detect -run '^$' -fuzz FuzzScan -fuzztime 20s
+      - name: Build
+        run: go build -trimpath -o bin/ ./cmd/pii-scan
+      - name: Self-scan sample data
+        if: runner.os == 'Linux'
+        run: ./bin/pii-scan scan -format json testdata/sample | tee report.json
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build --build-arg VERSION=${{ github.sha }} -t pii-scan:ci .
+      - name: Smoke test the HTTP API
+        run: |
+          docker run -d --name piiscan -p 8080:8080 pii-scan:ci
+          for i in $(seq 1 20); do curl -fsS localhost:8080/healthz && break; sleep 0.5; done
+          curl -fsS -H 'Content-Type: application/json' -d '{"text":"card 4111 1111 1111 1111"}' localhost:8080/v1/scan | tee out.json
+          grep -q credit_card out.json
+          docker rm -f piiscan

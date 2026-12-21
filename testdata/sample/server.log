@@ -1,0 +1,4 @@
+2026-12-21T10:00:01Z INFO login ok user=avi@example.org ip=10.20.30.40
+2026-12-21T10:00:02Z WARN payment retry amount=120.50 build=2026.12.21.7
+2026-12-21T10:00:03Z INFO ssn on file 123-45-6789 for customer 2
+2026-12-21T10:00:04Z INFO request id 7f3a9c21 completed in 120ms

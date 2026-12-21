@@ -1,0 +1,5 @@
+/bin/
+*.exe
+report.json
+out.json
+/internal/detect/testdata/fuzz/
