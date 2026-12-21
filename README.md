@@ -1,5 +1,7 @@
 # pii-scan
 
+[![CI](https://github.com/S3Stellar/pii-scan/actions/workflows/ci.yml/badge.svg)](https://github.com/S3Stellar/pii-scan/actions/workflows/ci.yml) [![Go Reference](https://pkg.go.dev/badge/github.com/S3Stellar/pii-scan.svg)](https://pkg.go.dev/github.com/S3Stellar/pii-scan) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 Fast, dependency-free personal-data (PII) scanner written in Go. Use it as a **CLI** in CI pipelines, as an **HTTP service**, or as an **MCP server** so AI agents (Claude, Cursor and others) can call it as a tool.
 
 ```text
